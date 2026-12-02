@@ -2,8 +2,8 @@
 
 import { BEST_KEY, STEP } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_BUY, EVENT_DAY, EVENT_HARVEST, EVENT_PLANT, EVENT_SELL, EVENT_WATER, EVENT_WILT, TOOL_HARVEST, TOOL_SEED, TOOL_WATER } from './world.js';
-import { ACTION_CONFIRM, ACTION_HARVEST_TOOL, ACTION_MUTE, ACTION_NEXTDAY, ACTION_PAUSE, ACTION_SEED_1, ACTION_SEED_2, ACTION_SEED_3, ACTION_SEED_4, ACTION_SHOP, ACTION_WATER_TOOL, createInput } from './input.js';
+import { createWorld, EVENT_BUY, EVENT_DAY, EVENT_HARVEST, EVENT_ORDER, EVENT_PLANT, EVENT_SELL, EVENT_WATER, EVENT_WILT, TOOL_HARVEST, TOOL_SEED, TOOL_WATER } from './world.js';
+import { ACTION_CONFIRM, ACTION_HARVEST_TOOL, ACTION_MUTE, ACTION_NEXTDAY, ACTION_PAUSE, ACTION_SEED_1, ACTION_SEED_2, ACTION_SEED_3, ACTION_SEED_4, ACTION_SEED_5, ACTION_SEED_6, ACTION_SHOP, ACTION_WATER_TOOL, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_SHOP, SCREEN_TITLE } from './render.js';
 import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
@@ -53,7 +53,7 @@ function runGame() {
     accumulator = 0;
     screen = SCREEN_PLAY;
     audio.unlock(); audio.startMusic();
-    announce('Spring Day 1. Plant seeds with keys 1 to 4 and click a bed.');
+    announce('Spring Day 1. Plant seeds with keys 1 to 6 and click a bed.');
   }
 
   function endSeason() {
@@ -83,6 +83,8 @@ function runGame() {
       if (a & ACTION_SEED_2) { if (world.buySeed('tomato') & EVENT_BUY) audio.buy(); }
       if (a & ACTION_SEED_3) { if (world.buySeed('sunflower') & EVENT_BUY) audio.buy(); }
       if (a & ACTION_SEED_4) { if (world.buySeed('pumpkin') & EVENT_BUY) audio.buy(); }
+      if (a & ACTION_SEED_5) { if (world.buySeed('strawberry') & EVENT_BUY) audio.buy(); }
+      if (a & ACTION_SEED_6) { if (world.buySeed('corn') & EVENT_BUY) audio.buy(); }
       if (a & ACTION_CONFIRM) { if (world.sellAll() & EVENT_SELL) audio.coin(); }
       return;
     }
@@ -91,6 +93,8 @@ function runGame() {
     if (a & ACTION_SEED_2) { st.tool = TOOL_SEED; st.seedChoice = 'tomato'; }
     if (a & ACTION_SEED_3) { st.tool = TOOL_SEED; st.seedChoice = 'sunflower'; }
     if (a & ACTION_SEED_4) { st.tool = TOOL_SEED; st.seedChoice = 'pumpkin'; }
+    if (a & ACTION_SEED_5) { st.tool = TOOL_SEED; st.seedChoice = 'strawberry'; }
+    if (a & ACTION_SEED_6) { st.tool = TOOL_SEED; st.seedChoice = 'corn'; }
     if (a & ACTION_WATER_TOOL) st.tool = TOOL_WATER;
     if (a & ACTION_HARVEST_TOOL) st.tool = TOOL_HARVEST;
     if (a & ACTION_NEXTDAY) {
@@ -117,6 +121,7 @@ function runGame() {
         if (events & EVENT_PLANT) audio.plant();
         if (events & EVENT_WATER) audio.water();
         if (events & EVENT_HARVEST) audio.harvest();
+        if (events & EVENT_ORDER) audio.coin();
         if (events & EVENT_DAY) audio.day();
         if (events & EVENT_WILT) audio.wilt();
         if (world.state.seasonOver) { endSeason(); break; }

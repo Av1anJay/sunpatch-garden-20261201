@@ -107,6 +107,37 @@ export function createRenderer(canvas) {
       }
       context.fillStyle = '#6b4a1f';
       context.beginPath(); context.arc(cx, cy - 22, 9, 0, Math.PI * 2); context.fill();
+    } else if (plot.crop === 'strawberry') {
+      // Low bushy plant dotted with ripe berries
+      context.fillStyle = crop.leaf;
+      context.beginPath(); context.ellipse(cx - 12, cy + 6, 11, 8, -0.3, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.ellipse(cx + 12, cy + 6, 11, 8, 0.3, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.ellipse(cx, cy + 2, 13, 9, 0, 0, Math.PI * 2); context.fill();
+      context.fillStyle = crop.color;
+      for (const [bx, by] of [[-11, 8], [0, 12], [11, 8], [-5, 2], [6, 3]]) {
+        context.beginPath(); context.arc(cx + bx, cy + by, 5, 0, Math.PI * 2); context.fill();
+        context.fillStyle = '#ffd9e2';
+        context.beginPath(); context.arc(cx + bx - 1.5, cy + by - 1.5, 1.3, 0, Math.PI * 2); context.fill();
+        context.fillStyle = crop.color;
+      }
+      context.fillStyle = '#ffffff';
+      context.beginPath(); context.arc(cx - 8, cy - 4, 3, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.arc(cx + 9, cy - 5, 3, 0, Math.PI * 2); context.fill();
+    } else if (plot.crop === 'corn') {
+      // Tall stalk with a golden cob
+      context.strokeStyle = crop.leaf; context.lineWidth = 5;
+      context.beginPath(); context.moveTo(cx, cy + 14); context.lineTo(cx, cy - 34); context.stroke();
+      context.fillStyle = crop.leaf;
+      context.beginPath(); context.ellipse(cx - 13, cy - 6, 12, 5, -0.6, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.ellipse(cx + 13, cy - 16, 12, 5, 0.6, 0, Math.PI * 2); context.fill();
+      context.fillStyle = crop.color;
+      context.beginPath(); context.ellipse(cx + 8, cy - 14, 6, 13, 0.35, 0, Math.PI * 2); context.fill();
+      context.strokeStyle = '#d9a51f'; context.lineWidth = 1.5;
+      for (let k = -2; k <= 2; k += 1) {
+        context.beginPath(); context.moveTo(cx + 4, cy - 14 + k * 5); context.lineTo(cx + 13, cy - 14 + k * 5 - 2); context.stroke();
+      }
+      context.fillStyle = '#e8d27a';
+      context.beginPath(); context.ellipse(cx, cy - 38, 4, 8, 0, 0, Math.PI * 2); context.fill();
     } else {
       // pumpkin
       context.fillStyle = crop.color;
@@ -232,11 +263,29 @@ export function createRenderer(canvas) {
     context.fillStyle = PALETTE.water; roundRect(42, 332, 96, 26, 8); context.fill();
     text('WELL — refill', 90, 372, 12, PALETTE.text, 'center');
     // Tool indicator
-    const toolName = state.tool === TOOL_SEED ? `Seed: ${CROPS[state.seedChoice].name} (1-4)` : state.tool === TOOL_WATER ? 'Watering can (Q)' : 'Harvest basket (E)';
+    const toolName = state.tool === TOOL_SEED ? `Seed: ${CROPS[state.seedChoice].name} (1-6)` : state.tool === TOOL_WATER ? 'Watering can (Q)' : 'Harvest basket (E)';
     context.fillStyle = PALETTE.panel; roundRect(14, 410, 162, 64, 12); context.fill();
     context.strokeStyle = PALETTE.gold; context.lineWidth = 2; roundRect(14, 410, 162, 64, 12); context.stroke();
     text('IN HAND', 95, 428, 11, PALETTE.muted, 'center');
     text(toolName, 95, 450, 13, PALETTE.text, 'center');
+    // Daily order board: wanted crops, progress ticks, bonus coins.
+    if (state.order) {
+      const oy = 486; const oh = 142;
+      context.fillStyle = PALETTE.panel; roundRect(14, oy, 162, oh, 12); context.fill();
+      context.strokeStyle = '#ffb703'; context.lineWidth = 2; roundRect(14, oy, 162, oh, 12); context.stroke();
+      text('DAILY ORDER', 95, oy + 18, 12, '#ffb703', 'center');
+      let ly = oy + 42;
+      for (const id of Object.keys(state.order.needs)) {
+        const need = state.order.needs[id];
+        const got = state.order.got[id] || 0;
+        context.fillStyle = CROPS[id].color; context.beginPath(); context.arc(32, ly, 7, 0, Math.PI * 2); context.fill();
+        text(`${CROPS[id].name} ${got}/${need}`, 46, ly, 12, got >= need ? PALETTE.good : PALETTE.text, 'left');
+        if (got >= need) text('✓', 160, ly, 14, PALETTE.good, 'right');
+        ly += 24;
+      }
+      text(`Bonus +${state.order.bonus}c`, 95, ly + 4, 13, PALETTE.gold, 'center');
+      text(`Orders done: ${state.ordersDone}`, 95, ly + 24, 11, PALETTE.muted, 'center');
+    }
     // Message toast
     if (state.messageTime > 0 && state.message) {
       context.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(290, 84, 700, 34, 10); context.fill();
@@ -249,30 +298,96 @@ export function createRenderer(canvas) {
     const y0 = 636; const h = 70;
     context.fillStyle = PALETTE.panel; roundRect(14, y0, 1252, h, 12); context.fill();
     context.strokeStyle = PALETTE.panelEdge; context.lineWidth = 2; roundRect(14, y0, 1252, h, 12); context.stroke();
-    text('SEEDS', 28, y0 + 16, 11, PALETTE.muted, 'left');
-    let x = 28;
+    text('SEEDS', 24, y0 + 16, 11, PALETTE.muted, 'left');
+    let x = 24;
     for (const id of CROP_IDS) {
       const c = CROPS[id];
       const selected = state.tool === TOOL_SEED && state.seedChoice === id;
       context.fillStyle = selected ? 'rgba(255,210,63,0.28)' : 'rgba(255,255,255,0.08)';
-      roundRect(x, y0 + 24, 118, 38, 8); context.fill();
-      if (selected) { context.strokeStyle = PALETTE.gold; context.lineWidth = 2; roundRect(x, y0 + 24, 118, 38, 8); context.stroke(); }
-      context.fillStyle = c.color; context.beginPath(); context.arc(x + 16, y0 + 43, 8, 0, Math.PI * 2); context.fill();
-      text(`${c.key} ${c.name}`, x + 30, y0 + 36, 12, PALETTE.text, 'left');
-      text(`x${state.seeds[id]} · ${c.days}d · ${c.sellPrice}c`, x + 30, y0 + 52, 11, PALETTE.muted, 'left');
-      x += 126;
+      roundRect(x, y0 + 24, 104, 38, 8); context.fill();
+      if (selected) { context.strokeStyle = PALETTE.gold; context.lineWidth = 2; roundRect(x, y0 + 24, 104, 38, 8); context.stroke(); }
+      context.fillStyle = c.color; context.beginPath(); context.arc(x + 14, y0 + 43, 7, 0, Math.PI * 2); context.fill();
+      text(`${c.key} ${c.name}`, x + 26, y0 + 36, 11, PALETTE.text, 'left');
+      text(`x${state.seeds[id]} · ${c.days}d · ${c.sellPrice}c`, x + 26, y0 + 52, 10, PALETTE.muted, 'left');
+      x += 110;
     }
-    text('HARVEST BASKET', 560, y0 + 16, 11, PALETTE.muted, 'left');
-    x = 560;
+    text('HARVEST BASKET · B sells', 700, y0 + 16, 11, PALETTE.muted, 'left');
+    x = 700;
     for (const id of CROP_IDS) {
       const c = CROPS[id];
-      context.fillStyle = 'rgba(255,255,255,0.08)'; roundRect(x, y0 + 24, 92, 38, 8); context.fill();
-      context.fillStyle = c.color; context.beginPath(); context.arc(x + 14, y0 + 43, 7, 0, Math.PI * 2); context.fill();
-      text(`${c.name} x${state.harvest[id]}`, x + 26, y0 + 43, 12, PALETTE.text, 'left');
-      x += 98;
+      context.fillStyle = 'rgba(255,255,255,0.08)'; roundRect(x, y0 + 24, 62, 38, 8); context.fill();
+      context.fillStyle = c.color; context.beginPath(); context.arc(x + 13, y0 + 43, 6, 0, Math.PI * 2); context.fill();
+      text(`x${state.harvest[id]}`, x + 24, y0 + 43, 12, PALETTE.text, 'left');
+      x += 68;
     }
     text('WASD move · Click use tool · Q water · E harvest · B shop · N sleep', 1252, y0 + 16, 11, PALETTE.muted, 'right');
-    text(`Coins ${state.coins} — B sells basket`, 1252, y0 + 50, 13, PALETTE.gold, 'right');
+    text(`Coins ${state.coins}`, 1252, y0 + 43, 13, PALETTE.gold, 'right');
+  }
+
+  function drawDecor(state) {
+    // Drifting clouds in the sky strip between calendar and beds.
+    context.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 3; i += 1) {
+      const cx = ((i * 430 + Date.now() / 90) % (FIELD.width + 220)) - 110;
+      const cy = 96 + (i % 2) * 14;
+      context.beginPath(); context.ellipse(cx, cy, 44, 13, 0, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.ellipse(cx + 30, cy + 4, 32, 10, 0, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.ellipse(cx - 32, cy + 5, 28, 9, 0, 0, Math.PI * 2); context.fill();
+    }
+    // Wildflower dots on the grass (fixed scatter, beds stay the hero).
+    const flowerColors = ['#ffd9e2', '#ffffff', '#ffe066', '#c3a6ff'];
+    for (let i = 0; i < 22; i += 1) {
+      const fx = (i * 211 + 40) % FIELD.width;
+      const fy = 120 + ((i * 157) % 500);
+      if (fx > 180 && fx < 1190 && fy > 140 && fy < 600) continue; // keep beds clear
+      context.fillStyle = flowerColors[i % flowerColors.length];
+      context.beginPath(); context.arc(fx, fy, 3, 0, Math.PI * 2); context.fill();
+      context.fillStyle = '#ffb703';
+      context.beginPath(); context.arc(fx, fy, 1.2, 0, Math.PI * 2); context.fill();
+    }
+    // Greenhouse on the right grass strip: glass panes, roof, plants inside.
+    const gx = 1202; const gy = 452; const gw = 64; const gh = 132;
+    context.fillStyle = 'rgba(0,0,0,0.18)';
+    context.beginPath(); context.ellipse(gx + gw / 2, gy + gh + 6, gw / 2 + 6, 8, 0, 0, Math.PI * 2); context.fill();
+    context.fillStyle = 'rgba(180,230,255,0.55)';
+    roundRect(gx, gy + 26, gw, gh - 26, 4); context.fill();
+    context.beginPath();
+    context.moveTo(gx - 4, gy + 28); context.lineTo(gx + gw / 2, gy); context.lineTo(gx + gw + 4, gy + 28); context.closePath(); context.fill();
+    context.strokeStyle = '#e8f6ff'; context.lineWidth = 2;
+    roundRect(gx, gy + 26, gw, gh - 26, 4); context.stroke();
+    context.beginPath();
+    context.moveTo(gx - 4, gy + 28); context.lineTo(gx + gw / 2, gy); context.lineTo(gx + gw + 4, gy + 28); context.stroke();
+    context.beginPath(); context.moveTo(gx + gw / 2, gy + 26); context.lineTo(gx + gw / 2, gy + gh); context.stroke();
+    context.beginPath(); context.moveTo(gx, gy + 66); context.lineTo(gx + gw, gy + 66); context.stroke();
+    context.beginPath(); context.moveTo(gx, gy + 102); context.lineTo(gx + gw, gy + 102); context.stroke();
+    context.fillStyle = '#2f8f3e';
+    context.beginPath(); context.ellipse(gx + 16, gy + 88, 9, 13, 0, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.ellipse(gx + 48, gy + 84, 8, 11, 0, 0, Math.PI * 2); context.fill();
+    context.fillStyle = '#e8443a';
+    context.beginPath(); context.arc(gx + 16, gy + 84, 3.5, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(gx + 48, gy + 80, 3.5, 0, Math.PI * 2); context.fill();
+    text('GREENHOUSE', gx + gw / 2, gy + gh + 18, 9, 'rgba(244,255,233,0.85)', 'center');
+    // Stepping stones along the path.
+    context.fillStyle = 'rgba(160,145,110,0.8)';
+    for (let i = 0; i < 9; i += 1) {
+      context.beginPath(); context.ellipse(240 + i * 110, 617 + (i % 2) * 5, 26, 8, 0, 0, Math.PI * 2); context.fill();
+    }
+  }
+
+  function drawButterflies() {
+    // Butterflies wandering over the beds (drawn above everything).
+    const wingColors = ['#ff9f43', '#f8f9fa', '#c3a6ff'];
+    for (let i = 0; i < 3; i += 1) {
+      const t = Date.now() / 1000;
+      const bx = 640 + Math.sin(t * 0.35 + i * 2.1) * 380 + Math.sin(t * 1.3 + i) * 30;
+      const by = 330 + Math.cos(t * 0.5 + i * 1.7) * 150 + Math.sin(t * 2.2 + i * 3) * 12;
+      const flap = Math.abs(Math.sin(Date.now() / 110 + i * 2)) * 0.7 + 0.3;
+      context.fillStyle = wingColors[i];
+      context.beginPath(); context.ellipse(bx - 6 * flap, by, 7 * flap, 4.5, -0.4, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.ellipse(bx + 6 * flap, by, 7 * flap, 4.5, 0.4, 0, Math.PI * 2); context.fill();
+      context.fillStyle = '#3a2c1c';
+      context.beginPath(); context.ellipse(bx, by, 1.8, 4, 0, 0, Math.PI * 2); context.fill();
+    }
   }
 
   function drawGarden(state, hoverPlot) {
@@ -288,6 +403,7 @@ export function createRenderer(canvas) {
     // Season tint wash
     const tints = ['rgba(168,224,99,0.10)', 'rgba(255,210,63,0.10)', 'rgba(255,154,60,0.14)'];
     context.fillStyle = tints[state.seasonIdx]; context.fillRect(0, 0, FIELD.width, FIELD.height);
+    drawDecor(state);
     if (state.weather === 'Rainy') {
       context.strokeStyle = 'rgba(140,200,255,0.55)'; context.lineWidth = 2;
       for (let i = 0; i < 50; i += 1) {
@@ -338,6 +454,7 @@ export function createRenderer(canvas) {
       }
     }
     drawGardener(state);
+    drawButterflies();
     // Particles + popups
     for (const pt of state.particles) {
       context.globalAlpha = Math.max(0, pt.life);
@@ -364,23 +481,23 @@ export function createRenderer(canvas) {
   }
 
   function drawShop(state) {
-    const w = 760; const h = 430;
+    const w = 760; const h = 496;
     const x = (FIELD.width - w) / 2; const y = (FIELD.height - h) / 2;
     context.fillStyle = 'rgba(10,24,14,0.72)'; context.fillRect(0, 0, FIELD.width, FIELD.height);
     context.fillStyle = PALETTE.panel; roundRect(x, y, w, h, 18); context.fill();
     context.strokeStyle = PALETTE.gold; context.lineWidth = 3; roundRect(x, y, w, h, 18); context.stroke();
-    text('Garden Shop', FIELD.width / 2, y + 42, 32, PALETTE.gold, 'center');
-    text(`Coins: ${state.coins} · ${SEASONS[state.seasonIdx]} Day ${state.day} · in-season crops sell +35%`, FIELD.width / 2, y + 76, 15, PALETTE.muted, 'center');
+    text('Garden Shop', FIELD.width / 2, y + 40, 32, PALETTE.gold, 'center');
+    text(`Coins: ${state.coins} · ${SEASONS[state.seasonIdx]} Day ${state.day} · in-season crops sell +35%`, FIELD.width / 2, y + 72, 15, PALETTE.muted, 'center');
     CROP_IDS.forEach((id, i) => {
       const c = CROPS[id];
-      const ry = y + 110 + i * 56;
+      const ry = y + 92 + i * 54;
       context.fillStyle = 'rgba(255,255,255,0.07)'; roundRect(x + 40, ry, w - 80, 46, 10); context.fill();
       context.fillStyle = c.color; context.beginPath(); context.arc(x + 66, ry + 23, 12, 0, Math.PI * 2); context.fill();
       text(`${c.name} — ${c.days} days · loves ${c.seasons.join(' + ')}`, x + 88, ry + 15, 15, PALETTE.text, 'left');
       text(`Seeds x${state.seeds[id]} · Basket x${state.harvest[id]} · Sell ${c.sellPrice}c`, x + 88, ry + 34, 13, PALETTE.muted, 'left');
       text(`[${c.key}] Buy seed ${c.seedPrice}c`, x + w - 56, ry + 23, 14, PALETTE.gold, 'right');
     });
-    text('[Enter] Sell whole basket · [B / Esc] Back to garden', FIELD.width / 2, y + h - 32, 15, PALETTE.good, 'center');
+    text('[Enter] Sell whole basket · [B / Esc] Back to garden', FIELD.width / 2, y + h - 30, 15, PALETTE.good, 'center');
   }
 
   function draw(state, screen, best, hoverPlot) {
@@ -394,7 +511,8 @@ export function createRenderer(canvas) {
       drawPanel('Sunpatch Garden', [
         'Plant, water, harvest — grow through Spring, Summer and Autumn.',
         'Beds show every stage: Seed → Sprout → Growing → RIPE!',
-        'WASD move · Mouse + click use tool · 1-4 seeds · Q watering can',
+        'Fill daily orders for bonus coins — plant what the season rewards.',
+        'WASD move · Mouse + click use tool · 1-6 seeds · Q watering can',
         'E harvest basket · B shop · N sleep to next day · M mute',
         `Best score: ${best}`,
       ], 'Press Space or click to start gardening');

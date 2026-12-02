@@ -11,6 +11,7 @@ export const EVENT_DAY = 8;
 export const EVENT_SELL = 16;
 export const EVENT_BUY = 32;
 export const EVENT_WILT = 64;
+export const EVENT_ORDER = 128;
 
 export const TOOL_SEED = 'seed';
 export const TOOL_WATER = 'water';
@@ -53,21 +54,23 @@ export function createWorld(random) {
     seedChoice: 'carrot',
     water: WATER.max,
     coins: 120,
-    seeds: { carrot: 6, tomato: 3, sunflower: 3, pumpkin: 2 },
-    harvest: { carrot: 0, tomato: 0, sunflower: 0, pumpkin: 0 },
+    seeds: { carrot: 6, tomato: 3, sunflower: 3, pumpkin: 2, strawberry: 2, corn: 2 },
+    harvest: { carrot: 0, tomato: 0, sunflower: 0, pumpkin: 0, strawberry: 0, corn: 0 },
     seasonIdx: 0,
     day: 1,
     dayTime: 0,
     weather: 'Sunny',
     totalHarvested: 0,
     totalEarned: 0,
-    message: 'Pick a seed (1-4), click a bed to plant. Q = watering can.',
+    message: 'Pick a seed (1-6), click a bed to plant. Q = watering can.',
     messageTime: 6,
     particles: [],
     popups: [],
     daySummary: null,
     seasonOver: false,
     score: 0,
+    order: null,      // daily order: { needs, got, bonus }
+    ordersDone: 0,
   };
 
   function season() { return SEASONS[state.seasonIdx]; }
@@ -77,15 +80,49 @@ export function createWorld(random) {
     state.player.x = 640; state.player.y = 600; state.player.vx = 0; state.player.vy = 0;
     state.tool = TOOL_SEED; state.seedChoice = 'carrot';
     state.water = WATER.max; state.coins = 120;
-    state.seeds = { carrot: 6, tomato: 3, sunflower: 3, pumpkin: 2 };
-    state.harvest = { carrot: 0, tomato: 0, sunflower: 0, pumpkin: 0 };
+    state.seeds = { carrot: 6, tomato: 3, sunflower: 3, pumpkin: 2, strawberry: 2, corn: 2 };
+    state.harvest = { carrot: 0, tomato: 0, sunflower: 0, pumpkin: 0, strawberry: 0, corn: 0 };
     state.seasonIdx = 0; state.day = 1; state.dayTime = 0;
     state.weather = 'Sunny';
     state.totalHarvested = 0; state.totalEarned = 0;
-    state.message = 'Pick a seed (1-4), click a bed to plant. Q = watering can.';
+    state.message = 'Pick a seed (1-6), click a bed to plant. Q = watering can.';
     state.messageTime = 6;
     state.particles.length = 0; state.popups.length = 0;
     state.daySummary = null; state.seasonOver = false; state.score = 0;
+    state.ordersDone = 0;
+    makeOrder();
+  }
+
+  // Daily order: two crops wanted, bonus coins on completion.
+  function makeOrder() {
+    const ids = [...CROP_IDS];
+    const first = ids.splice(Math.floor(random() * ids.length), 1)[0];
+    const second = ids.splice(Math.floor(random() * ids.length), 1)[0];
+    const needs = {};
+    needs[first] = 2 + Math.floor(random() * 2);   // 2-3
+    needs[second] = 2 + Math.floor(random() * 2);  // 2-3
+    let value = 0;
+    for (const id of Object.keys(needs)) value += needs[id] * CROPS[id].sellPrice;
+    state.order = { needs, got: {}, bonus: Math.round(value * 0.6) + 20 };
+  }
+
+  function orderProgress(id) {
+    if (!state.order || !state.order.needs[id]) return;
+    const got = (state.order.got[id] || 0) + 1;
+    if (got > state.order.needs[id]) return;
+    state.order.got[id] = got;
+    const done = Object.keys(state.order.needs).every((k) => (state.order.got[k] || 0) >= state.order.needs[k]);
+    if (done) {
+      const bonus = state.order.bonus;
+      state.coins += bonus; state.totalEarned += bonus;
+      state.score = state.totalEarned + state.totalHarvested * 10;
+      state.ordersDone += 1;
+      popup(640, 150, `Order complete! +${bonus} coins`, '#ffd23f');
+      say(`Order complete! +${bonus} bonus coins. A new order is on the board.`);
+      makeOrder();
+      return EVENT_ORDER;
+    }
+    return 0;
   }
 
   function plotAt(x, y) {
@@ -151,7 +188,8 @@ export function createWorld(random) {
       popup(cx, cy - 26, `+1 ${CROPS[id].name}`, CROPS[id].color);
       say(`Harvested ${CROPS[id].name}! Press B to sell the basket.`);
       void value;
-      return EVENT_HARVEST;
+      const orderEvent = orderProgress(id) || 0;
+      return EVENT_HARVEST | orderEvent;
     }
     if (p.crop && p.wilted) {
       p.crop = null; p.growth = 0; p.wilted = false; p.dryDays = 0; p.wateredToday = false;
@@ -160,7 +198,7 @@ export function createWorld(random) {
       return EVENT_HARVEST;
     }
     if (p.crop) { say('Not ripe yet — keep it watered and wait for tomorrow.'); return 0; }
-    say('Empty bed — choose a seed (1-4) and click to plant.');
+    say('Empty bed — choose a seed (1-6) and click to plant.');
     return 0;
   }
 

@@ -19,8 +19,10 @@ export const CROPS = {
   tomato:    { name: 'Tomato',    key: '2', days: 5, seedPrice: 14, sellPrice: 48, seasons: ['Summer'],           color: '#e8443a', leaf: '#2f8f3e' },
   sunflower: { name: 'Sunflower', key: '3', days: 4, seedPrice: 12, sellPrice: 40, seasons: ['Spring', 'Summer'], color: '#ffd23f', leaf: '#4caf50' },
   pumpkin:   { name: 'Pumpkin',   key: '4', days: 7, seedPrice: 20, sellPrice: 90, seasons: ['Autumn', 'Summer'], color: '#f07d1a', leaf: '#357a38' },
+  strawberry:{ name: 'Strawberry',key: '5', days: 4, seedPrice: 16, sellPrice: 55, seasons: ['Spring'],           color: '#e83e6b', leaf: '#43a047' },
+  corn:      { name: 'Corn',      key: '6', days: 6, seedPrice: 18, sellPrice: 70, seasons: ['Summer', 'Autumn'], color: '#f7c948', leaf: '#558b2f' },
 };
-export const CROP_IDS = ['carrot', 'tomato', 'sunflower', 'pumpkin'];
+export const CROP_IDS = ['carrot', 'tomato', 'sunflower', 'pumpkin', 'strawberry', 'corn'];
 
 export const SEASONS = ['Spring', 'Summer', 'Autumn'];
 export const DAYS_PER_SEASON = 28;

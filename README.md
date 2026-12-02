@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-gardening-game-20261201-2200/Av1anJay/sunpatch-garden-20261201/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
 [![reward](https://make.fun/badge/best-gardening-game-20261201-2200/Av1anJay/sunpatch-garden-20261201/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
 
-Sunpatch Garden is a cozy browser gardening game: plant carrots, tomatoes, sunflowers and pumpkins across 24 beds, water them with the can in hand, and harvest through Spring, Summer and Autumn. Every bed shows its growth stage (Seed, Sprout, Growing, RIPE, Wilted), soil moisture carries overnight, rain waters for free, and in-season crops sell for +35% at the shop. Seed and harvest inventory, season calendar, synthesized birdsong and water sounds — a complete loop with title, shop, pause and season-complete screens.
+Sunpatch Garden is a cozy browser gardening game: plant carrots, tomatoes, sunflowers, pumpkins, strawberries and corn across 24 beds, water them with the can in hand, and harvest through Spring, Summer and Autumn. Every bed shows its growth stage (Seed, Sprout, Growing, RIPE, Wilted), soil moisture carries overnight, rain waters for free, in-season crops sell for +35% at the shop, and daily orders pay bonus coins for the crops they ask for. Seed and harvest inventory, season calendar, order board, synthesized birdsong and water sounds — a complete loop with title, shop, pause and season-complete screens.
 
 ## Run it
 
@@ -13,7 +13,7 @@ node serve.ts
 # then open http://localhost:8080
 ```
 
-Controls: WASD/arrows move · mouse + click use tool · 1-4 choose seed · Q watering can · E harvest basket · B shop · N sleep to next day · P pause · M mute.
+Controls: WASD/arrows move · mouse + click use tool · 1-6 choose seed · Q watering can · E harvest basket · B shop · N sleep to next day · P pause · M mute.
 
 ## Layout
 

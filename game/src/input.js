@@ -13,6 +13,8 @@ export const ACTION_SEED_1 = 128;
 export const ACTION_SEED_2 = 256;
 export const ACTION_SEED_3 = 512;
 export const ACTION_SEED_4 = 1024;
+export const ACTION_SEED_5 = 2048;
+export const ACTION_SEED_6 = 4096;
 
 const UP = new Set(['ArrowUp', 'KeyW']);
 const DOWN = new Set(['ArrowDown', 'KeyS']);
@@ -40,6 +42,8 @@ export function createInput(target) {
     else if (event.code === 'Digit2') { if (!event.repeat) actions |= ACTION_SEED_2; }
     else if (event.code === 'Digit3') { if (!event.repeat) actions |= ACTION_SEED_3; }
     else if (event.code === 'Digit4') { if (!event.repeat) actions |= ACTION_SEED_4; }
+    else if (event.code === 'Digit5') { if (!event.repeat) actions |= ACTION_SEED_5; }
+    else if (event.code === 'Digit6') { if (!event.repeat) actions |= ACTION_SEED_6; }
     else return;
     event.preventDefault();
   });

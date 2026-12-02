@@ -12,25 +12,25 @@ function setPlot(plot, crop, growth, watered) {
 
 function lushGarden(state) {
   const p = state.plots;
-  // Row 0: carrots across stages
+  // Row 0: carrots across stages + strawberries
   setPlot(p[0], 'carrot', 0.05, true);
   setPlot(p[1], 'carrot', 0.35, true);
   setPlot(p[2], 'carrot', 0.7, false);
   setPlot(p[3], 'carrot', 1, true);
-  setPlot(p[4], 'sunflower', 0.3, true);
-  setPlot(p[5], 'sunflower', 1, true);
-  // Row 1: tomatoes
+  setPlot(p[4], 'strawberry', 0.5, true);
+  setPlot(p[5], 'strawberry', 1, true);
+  // Row 1: tomatoes + corn
   setPlot(p[6], 'tomato', 0.1, false);
   setPlot(p[7], 'tomato', 0.45, true);
   setPlot(p[8], 'tomato', 0.8, true);
   setPlot(p[9], 'tomato', 1, false);
-  setPlot(p[10], 'pumpkin', 0.6, true);
-  setPlot(p[11], 'pumpkin', 0.25, false);
+  setPlot(p[10], 'corn', 0.6, true);
+  setPlot(p[11], 'corn', 0.25, false);
   // Row 2: mix + one wilted + empty
   setPlot(p[12], 'sunflower', 0.65, true);
   setPlot(p[13], 'pumpkin', 1, true);
-  setPlot(p[14], 'carrot', 0.5, false);
-  setPlot(p[15], 'tomato', 0.2, true);
+  setPlot(p[14], 'strawberry', 0.3, false);
+  setPlot(p[15], 'corn', 1, true);
   p[16].crop = 'carrot'; p[16].growth = 0.4; p[16].wilted = true; p[16].dryDays = 2;
   p[17].crop = null; p[17].growth = 0;
   // Row 3: fresh plantings
@@ -38,15 +38,17 @@ function lushGarden(state) {
   setPlot(p[19], 'sunflower', 0.15, false);
   setPlot(p[20], 'tomato', 0.55, true);
   setPlot(p[21], 'pumpkin', 0.85, true);
-  p[22].crop = null; p[22].growth = 0;
-  setPlot(p[23], 'sunflower', 0.9, false);
+  setPlot(p[22], 'corn', 0.9, true);
+  setPlot(p[23], 'sunflower', 1, false);
   state.seasonIdx = 1; state.day = 12; state.dayTime = 45;
   state.weather = 'Sunny';
   state.coins = 214;
-  state.seeds = { carrot: 4, tomato: 2, sunflower: 5, pumpkin: 1 };
-  state.harvest = { carrot: 3, tomato: 2, sunflower: 1, pumpkin: 0 };
+  state.seeds = { carrot: 4, tomato: 2, sunflower: 5, pumpkin: 1, strawberry: 3, corn: 2 };
+  state.harvest = { carrot: 3, tomato: 2, sunflower: 1, pumpkin: 0, strawberry: 2, corn: 1 };
   state.totalHarvested = 9; state.totalEarned = 286;
   state.water = 68;
+  state.order = { needs: { tomato: 3, strawberry: 2 }, got: { tomato: 2, strawberry: 1 }, bonus: 120 };
+  state.ordersDone = 2;
   state.message = 'Summer Day 12 — tomatoes are RIPE! Click them with the basket (E).';
   state.messageTime = 99;
 }
@@ -73,9 +75,10 @@ export function stageShot(name, world) {
     lushGarden(state);
     state.tool = TOOL_HARVEST;
     state.player.x = 820; state.player.y = 430; state.player.facing = -1;
-    state.harvest = { carrot: 5, tomato: 4, sunflower: 3, pumpkin: 2 };
+    state.harvest = { carrot: 5, tomato: 4, sunflower: 3, pumpkin: 2, strawberry: 3, corn: 2 };
     state.coins = 342; state.totalHarvested = 17;
-    state.message = 'Basket full! Press B to sell — in-season crops earn +35%.';
+    state.order = { needs: { tomato: 3, strawberry: 2 }, got: { tomato: 3, strawberry: 1 }, bonus: 120 };
+    state.message = 'Basket full! One more strawberry completes the order (+120c).';
     state.messageTime = 99;
     return { screen: SCREEN_PLAY, best: 1240 };
   }
